@@ -1,0 +1,12 @@
+{
+  "Version": 1,
+  "Hash": "HR8mVq/qTUbPYlGbIckowtExHfz7d5ivuOf6gMrm8bM=",
+  "Source": "HotelListing",
+  "BasePath": "_content/HotelListing",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": [],
+  "Endpoints": []
+}

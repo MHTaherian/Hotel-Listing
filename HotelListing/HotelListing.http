@@ -1,0 +1,33 @@
+@HotelListing_HostAddress = http://localhost:5010
+
+###
+GET {{HotelListing_HostAddress}}/api/Hotels
+
+###
+@id=4
+GET {{HotelListing_HostAddress}}/api/Hotels/{{id}}
+
+###
+POST {{HotelListing_HostAddress}}/api/Hotels
+Content-Type: application/json
+
+{
+  "id": 4,
+  "name": "Grand Plaza",
+  "address": "123 Main St",
+  "rating": 4.6
+}
+
+
+###
+PUT {{HotelListing_HostAddress}}/api/Hotels/{{id}}
+Content-Type: application/json
+
+{
+  "id": 4,
+  "name": "Test Hotel",
+  "address": "123 Main St",
+  "rating": 4.6
+}
+###
+DELETE {{HotelListing_HostAddress}}/api/Hotels/{{id}}
