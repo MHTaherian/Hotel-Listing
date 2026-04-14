@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("HotelListing")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c4911a8c3c53231d88bec543a24a3d80733e5610")]
 [assembly: System.Reflection.AssemblyProductAttribute("HotelListing")]
 [assembly: System.Reflection.AssemblyTitleAttribute("HotelListing")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
