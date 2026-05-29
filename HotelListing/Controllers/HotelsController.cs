@@ -1,75 +1,109 @@
 ﻿using HotelListing.Data;
+using HotelListing.DTOs.Hotel;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace HotelListing.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-public class HotelsController : ControllerBase
+public class HotelsController(HotelListingDbContext dbContext) : ControllerBase
 {
-    private static List<Hotel> _hotels =
-    [
-        new()
-        {
-            Id = 1,
-            Name = "Grand Plaza",
-            Address = "123 Main St",
-            Rating = 4.6
-        },
-
-        new()
-        {
-            Id = 2,
-            Name = "Ocean View",
-            Address = "456 Beach Rd",
-            Rating = 4.8
-        }
-    ];
-
+    // GET: api/Hotels
     [HttpGet]
-    public ActionResult<IEnumerable<Hotel>> Get()
+    public async Task<ActionResult<IEnumerable<GetHotelsDto>>> GetHotels()
     {
-        return Ok(_hotels);
+        var hotels = await dbContext.Hotels.Select(h => new GetHotelsDto(
+                h.Id, h.Name, h.Address, h.Rating, h.CountryId))
+            // .Include(h => h.Country)
+            .ToListAsync();
+        return Ok(hotels);
     }
-
+    
+    // GET: api/Hotels/5
     [HttpGet("{id}")]
-    public ActionResult<Hotel> Get(int id)
+    public async Task<ActionResult<GetHotelDto>> GetHotel(int id)
     {
-        var hotel = _hotels.FirstOrDefault(h => h.Id == id);
+        // SELECT h.Id,
+        // h.Name,
+        // h.Address,
+        // h.Rating,
+        // c.Name FROM Hotels h
+        // LEFT JOIN Countries c ON h.CountryId = c.CountryId
+        // WHERE h.Id = @id;
+        var hotel = await dbContext.Hotels
+            .Where(h => h.Id == id)
+            .Select(h => new GetHotelDto(
+                h.Id, h.Name, h.Address, h.Rating, h.Country!.Name))
+            .FirstOrDefaultAsync(h => h.Id == id);
+
         if (hotel == null)
             return NotFound();
+        
         return Ok(hotel);
     }
 
+    // POST: api/Hotels
     [HttpPost]
-    public ActionResult<Hotel> Post([FromBody] Hotel newHotel)
+    public async Task<ActionResult<Hotel>> PostHotel(CreateHotelDto hotelDto)
     {
-        if (_hotels.Any(h => h.Id == newHotel.Id))
-            return BadRequest($"Hotel with id {newHotel.Id} already exists");
-        _hotels.Add(newHotel);
-        return CreatedAtAction(nameof(Get), new { id = newHotel.Id }, newHotel);
+        var hotel = new Hotel
+        {
+            Name = hotelDto.Name,
+            Address = hotelDto.Address,
+            Rating = hotelDto.Rating,
+            CountryId = hotelDto.CountryId
+        };
+        dbContext.Hotels.Add(hotel);
+        await dbContext.SaveChangesAsync();
+        return CreatedAtAction("GetHotel", new { id = hotel.Id }, hotel);
     }
 
+// PUT: api/Hotels/5
     [HttpPut("{id}")]
-    public ActionResult Put(int id, [FromBody] Hotel updatedHotel)
+    public async Task<IActionResult> PutHotel(int id, UpdateHotelDto hotelDto)
     {
-        var existingHotel = _hotels.FirstOrDefault(h => h.Id == id);
-        if (existingHotel == null)
+        if (id != hotelDto.Id)
+            return BadRequest();
+        
+        var hotel = await dbContext.Hotels.FindAsync(id);
+        if (hotel == null)
             return NotFound();
         
-        existingHotel.Name = updatedHotel.Name;
-        existingHotel.Address = updatedHotel.Address;
-        existingHotel.Rating = updatedHotel.Rating;
+        hotel.Update(hotelDto);
+        
+        dbContext.Entry(hotel).State = EntityState.Modified;
+
+        try
+        {
+            await dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!await HotelExistsAsync(id))
+                return NotFound();
+
+            throw;
+        }
         return NoContent();
     }
-
-    [HttpDelete("{id}")]
-    public ActionResult Delete(int id)
+    
+    private async Task<bool> HotelExistsAsync(int id)
     {
-        var existingHotel = _hotels.FirstOrDefault(h => h.Id == id);
-        if (existingHotel == null)
-            return NotFound(new { message = $"Hotel with id {id} does not exist." });
-        _hotels.Remove(existingHotel);
+        return await dbContext.Hotels.AnyAsync(e => e.Id == id);
+    }
+
+    // DELETE: api/Hotels/5
+    [HttpDelete("{id}")]
+    public async Task<ActionResult<Hotel>> DeleteHotel(int id)
+    {
+        var hotel = await dbContext.Hotels.FindAsync(id);
+
+        if (hotel == null)
+            return NotFound();
+        
+        dbContext.Hotels.Remove(hotel);
+        await dbContext.SaveChangesAsync();
         return NoContent();
     }
 }

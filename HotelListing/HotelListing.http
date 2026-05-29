@@ -1,6 +1,29 @@
 @HotelListing_HostAddress = http://localhost:5010
 
 ###
+GET {{HotelListing_HostAddress}}/api/Countries
+
+###
+POST {{HotelListing_HostAddress}}/api/Countries
+
+###
+GET {{HotelListing_HostAddress}}/api/Countries/{{id}}
+
+###
+PUT {{HotelListing_HostAddress}}/api/Countries/{{id}}
+
+{
+"countryId": 2,
+"name": "jamaica",
+"shortName": "JM"
+}
+
+###
+DELETE {{HotelListing_HostAddress}}/api/Countries/{{id}}
+
+
+
+###
 GET {{HotelListing_HostAddress}}/api/Hotels
 
 ###
