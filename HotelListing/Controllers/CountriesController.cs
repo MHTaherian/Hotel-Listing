@@ -1,6 +1,8 @@
 ﻿using HotelListing.Data;
 using HotelListing.DTOs.Country;
 using HotelListing.DTOs.Hotel;
+using HotelListing.Services;
+using HotelListing.Services.Countries;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,15 +10,13 @@ namespace HotelListing.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-public class CountriesController(HotelListingDbContext dbContext) : ControllerBase
+public class CountriesController(ICountriesService countriesService) : ControllerBase
 {
     // GET: api/Countries
     [HttpGet]
     public async Task<ActionResult<IEnumerable<GetCountriesDto>>> GetCountries()
     {
-        var countries = await dbContext.Countries
-            .Select(c => new GetCountriesDto(c.CountryId, c.Name, c.ShortName))
-            .ToListAsync();
+        var countries = await countriesService.GetCountriesAsync();
         return Ok(countries);
     }
 
@@ -24,11 +24,7 @@ public class CountriesController(HotelListingDbContext dbContext) : ControllerBa
     [HttpGet("{id}")]
     public async Task<ActionResult<GetCountryDto>> GetCountry(int id)
     {
-        var country = await dbContext.Countries
-            .Where(q => q.CountryId == id)
-            .Select(c => new GetCountryDto(c.CountryId, c.Name, c.ShortName, 
-                c.Hotels.Select(h => new GetHotelSlimDto(h.Id, h.Name, h.Address, h.Rating)).ToList()))
-            .FirstOrDefaultAsync();
+        var country = await countriesService.GetCountryAsync(id);
 
         if (country == null)
             return NotFound();
@@ -42,62 +38,26 @@ public class CountriesController(HotelListingDbContext dbContext) : ControllerBa
     {
         if (id != updateDto.Id)
             return BadRequest();
-
-        var country = await dbContext.Countries.FindAsync(id);
-        if (country == null)
-            return NotFound();
         
-        country.Name = updateDto.Name;
-        country.ShortName = updateDto.ShortName;
+        await countriesService.UpdateCountryAsync(id, updateDto);
         
-        dbContext.Entry(country).State = EntityState.Modified;
-
-        try
-        {
-            await dbContext.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            if (!await CountryExistsAsync(id))
-                return NotFound();
-
-            throw;
-        }
         return NoContent();
-    }
-
-    private async Task<bool> CountryExistsAsync(int id)
-    {
-        return await dbContext.Countries.AnyAsync(e => e.CountryId == id);
     }
     
     // POST: api/Countries
     [HttpPost]
     public async Task<ActionResult<Country>> PostCountry(CreateCountryDto createDto)
     {
-        var country = new Country()
-        {
-            Name = createDto.Name,
-            ShortName = createDto.ShortName
-        };
-        dbContext.Countries.Add(country);
-        await dbContext.SaveChangesAsync();
+        var resultDto = await countriesService.CreateCountryAsync(createDto);
 
-        var resultDto = new GetCountryDto(country.CountryId, country.Name, country.ShortName, []);
-        return CreatedAtAction("GetCountry", new { id = country.CountryId }, resultDto);
+        return CreatedAtAction("GetCountry", new { id = resultDto.Id }, resultDto);
     }
     
     // DELETE: api/Countries/5
     [HttpDelete("{id}")]
     public async Task<ActionResult<Country>> DeleteCountry(int id)
     {
-        var country = await dbContext.Countries.FindAsync(id);
-
-        if (country == null)
-            return NotFound();
-        
-        dbContext.Countries.Remove(country);
-        await dbContext.SaveChangesAsync();
+        await countriesService.DeleteCountryAsync(id);
         return NoContent();
     }
 }
